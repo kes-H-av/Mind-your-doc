@@ -1,23 +1,33 @@
 from sentence_transformers import SentenceTransformer
-from sklearn.metrics.pairwise import cosine_similarity
+from loader import load_document
 
 model = SentenceTransformer("all-MiniLM-L6-v2")
 
-sentences = [
-    "Employees receive 24 days of annual leave.",
-    "How many vacation days does an employee get?",
-    "The capital of France is Paris."
-]
 
-embeddings = model.encode(sentences)
+def generate_embeddings(chunks):
+    texts = [chunk["text"] for chunk in chunks]
 
-similarity = cosine_similarity(embeddings)
+    embeddings = model.encode(texts)
 
-for i in range(len(sentences)):
-    for j in range(i + 1, len(sentences)):
-        print(
-            f"\nSimilarity:\n"
-            f'"{sentences[i]}"\n'
-            f'"{sentences[j]}"\n'
-            f"Score: {similarity[i][j]:.4f}"
-        )
+    for chunk, embedding in zip(chunks, embeddings):
+        chunk["embedding"] = embedding
+
+    return chunks
+
+
+if __name__ == "__main__":
+    pdf_path = "data/documents/FDE Assignment A_Keshav Kumar.pdf"
+
+    chunks = load_document(pdf_path)
+
+    chunks = generate_embeddings(chunks)
+
+    print("Total chunks:", len(chunks))
+
+    for chunk in chunks[:3]:
+        print("\n--- Chunk ---")
+        print("Page:", chunk["page"])
+        print("Chunk:", chunk["chunk"])
+        print("Text:", chunk["text"])
+        print("Vector dimensions:", len(chunk["embedding"]))
+        print("First 5 values:", chunk["embedding"][:5])
