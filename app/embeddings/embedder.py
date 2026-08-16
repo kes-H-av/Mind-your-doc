@@ -1,5 +1,5 @@
 from sentence_transformers import SentenceTransformer
-from loader import load_document
+from app.loader import load_document
 
 model = SentenceTransformer("all-MiniLM-L6-v2")
 

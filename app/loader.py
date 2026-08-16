@@ -1,5 +1,5 @@
 import pymupdf
-from chunker import chunk_text
+from app.chunker import chunk_text
 
 
 def load_document(pdf_path):
