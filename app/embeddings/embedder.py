@@ -1,33 +1,31 @@
+import torch
 from sentence_transformers import SentenceTransformer
-from app.loader import load_document
 
-model = SentenceTransformer("all-MiniLM-L6-v2")
-
-
-def generate_embeddings(chunks):
-    texts = [chunk["text"] for chunk in chunks]
-
-    embeddings = model.encode(texts)
-
-    for chunk, embedding in zip(chunks, embeddings):
-        chunk["embedding"] = embedding
-
-    return chunks
+from app.config import EMBEDDING_MODEL_NAME
 
 
-if __name__ == "__main__":
-    pdf_path = "data/documents/FDE Assignment A_Keshav Kumar.pdf"
+class Embedder:
+    def __init__(self, model_name=EMBEDDING_MODEL_NAME):
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+        self.model = SentenceTransformer(model_name, device=device)
+        self.dimension = self.model.get_sentence_embedding_dimension()
 
-    chunks = load_document(pdf_path)
+    def embed_documents(self, texts):
+        if not texts:
+            return []
+        vectors = self.model.encode(
+            texts,
+            convert_to_numpy=True,
+            show_progress_bar=False,
+            normalize_embeddings=False,
+        )
+        return vectors.astype("float32")
 
-    chunks = generate_embeddings(chunks)
-
-    print("Total chunks:", len(chunks))
-
-    for chunk in chunks[:3]:
-        print("\n--- Chunk ---")
-        print("Page:", chunk["page"])
-        print("Chunk:", chunk["chunk"])
-        print("Text:", chunk["text"])
-        print("Vector dimensions:", len(chunk["embedding"]))
-        print("First 5 values:", chunk["embedding"][:5])
+    def embed_query(self, text):
+        vector = self.model.encode(
+            [text],
+            convert_to_numpy=True,
+            show_progress_bar=False,
+            normalize_embeddings=False,
+        )
+        return vector[0].astype("float32")
